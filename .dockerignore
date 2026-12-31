@@ -5,4 +5,4 @@ design
 dist
 node_modules
 *.md
-*.test.ts
+**/*.test.ts
