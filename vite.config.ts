@@ -1,7 +1,16 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { shareImage } from './scripts/share-image'
+import { addresses } from './src/data'
+
+// Tells the address editor which addresses are live, see src/components/Admin.
+const publishedAddresses: Plugin = {
+  name: 'published-addresses',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'addresses.json', source: JSON.stringify(addresses) })
+  },
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -10,6 +19,7 @@ export default defineConfig({
   plugins: [
     react(),
     shareImage(),
+    publishedAddresses,
     VitePWA({
       registerType: 'autoUpdate',
       includeManifestIcons: false,

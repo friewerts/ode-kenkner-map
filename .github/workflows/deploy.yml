@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# When changes follow each other quickly, only the last one gets deployed.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest

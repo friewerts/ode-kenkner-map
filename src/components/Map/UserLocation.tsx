@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { mapData } from '../../data';
+import { mapData, visiblePoints } from '../../data';
 
 const PERMISSION_DENIED = 1;
 const WALKING_ZOOM = 16;
 
 const userIcon = L.divIcon({ className: 'user-location', iconSize: [10, 10] });
 
-interface UserLocationProps {
-  village: L.LatLngBounds;
-}
+const village = L.latLngBounds(visiblePoints);
 
 /** Shows where the user is and moves the map there once, if they are in the village. */
-const UserLocation: React.FC<UserLocationProps> = ({ village }) => {
+const UserLocation: React.FC = () => {
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const mayCenter = useRef(true);
   const keepView = () => {
