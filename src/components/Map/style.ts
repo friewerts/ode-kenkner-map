@@ -4,7 +4,11 @@ import type { RoadKind } from '../../data';
 
 export const WHITE = '#fff';
 
-export const BUILDING_OPACITY = 0.13;
+/** Slightly transparent, so that the white dot of the user's position stands out. */
+export const MAP_OPACITY = 0.85;
+
+/** On top of the opacity of the map. */
+export const BUILDING_OPACITY = 0.15;
 
 interface Road {
   kind: RoadKind;

@@ -37,7 +37,7 @@ npm run build    # Produktions-Build nach dist/
 
 | Was | Wo |
 | --- | --- |
-| Straßenbreiten, Deckkraft der Häuser | `src/components/Map/style.ts` |
+| Straßenbreiten, Deckkraft von Karte und Häusern | `src/components/Map/style.ts` |
 | Hintergrund, Popups, Buttons | `src/index.css` |
 | Teilen-Bild | `scripts/share-image.ts` |
 | App-Icon | Original in `design/`, verkleinerte Fassungen in `public/` |
