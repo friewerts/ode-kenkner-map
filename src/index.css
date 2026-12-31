@@ -102,11 +102,11 @@ body {
 
 @keyframes pulse {
   from, to {
-    box-shadow: 0 0 5px 2px rgba(255, 255, 255, 0.9), 0 0 20px rgba(255, 255, 255, 0.7);
+    box-shadow: 0 0 7px 2.5px rgba(255, 255, 255, 0.9), 0 0 25px rgba(255, 255, 255, 0.7);
   }
   50% {
     transform: scale(1.3);
-    box-shadow: 0 0 12px 2px #fff, 0 0 20px #fff;
+    box-shadow: 0 0 15px 2.5px #fff, 0 0 25px #fff;
   }
 }
 
