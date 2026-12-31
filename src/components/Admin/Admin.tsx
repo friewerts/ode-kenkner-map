@@ -1,27 +1,63 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Entry } from '../../../shared/map';
+import { ApiError, loadAllEntries, signOut } from '../../api';
 import './admin.css';
 import Editor from './Editor';
 import Login from './Login';
 
-const TOKEN_KEY = 'kenkner-token';
-
-/** Lets the owner of the repository edit the addresses, see README. */
+/** Approving, adding and changing addresses. Everything takes effect right away. */
 const Admin: React.FC = () => {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
-  const [notice, setNotice] = useState('');
+  const [entries, setEntries] = useState<Entry[]>();
+  const [isSignedOut, setIsSignedOut] = useState(false);
+  const [error, setError] = useState('');
+  const queue = useRef(Promise.resolve());
 
-  const logIn = (newToken: string) => {
-    localStorage.setItem(TOKEN_KEY, newToken);
-    setToken(newToken);
-  };
+  /** One request after the other, so that the last answer contains the latest list. */
+  const run = useCallback((request: () => Promise<Entry[]>) => {
+    queue.current = queue.current.then(async () => {
+      try {
+        setEntries(await request());
+        setIsSignedOut(false);
+        setError('');
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) setIsSignedOut(true);
+        else setError(error instanceof ApiError ? error.message : `Unerwarteter Fehler: ${error}`);
+      }
+    });
+  }, []);
 
-  const logOut = (reason = '') => {
-    localStorage.removeItem(TOKEN_KEY);
-    setNotice(reason);
-    setToken(null);
-  };
+  useEffect(() => {
+    const update = () => {
+      if (!document.hidden) run(loadAllEntries);
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, [run]);
 
-  return token ? <Editor token={token} onLogOut={logOut} /> : <Login notice={notice} onLogIn={logIn} />;
+  if (isSignedOut) return <Login onSignedIn={() => run(loadAllEntries)} />;
+
+  if (!entries) {
+    return (
+      <main className="login">
+        <p role="status">{error || 'Wird geladen …'}</p>
+        {error && (
+          <button type="button" onClick={() => run(loadAllEntries)}>
+            Noch einmal versuchen
+          </button>
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <Editor
+      entries={entries}
+      error={error}
+      onRequest={run}
+      onSignOut={() => signOut().then(() => setIsSignedOut(true), (error) => setError(error.message))}
+    />
+  );
 };
 
 export default Admin;

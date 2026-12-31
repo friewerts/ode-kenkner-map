@@ -75,6 +75,11 @@ body {
   font-size: 1rem;
 }
 
+.leaflet-popup-content small {
+  display: block;
+  opacity: 0.75;
+}
+
 .leaflet-container .leaflet-control-attribution {
   margin: 0;
   padding: 2px 8px;
@@ -88,6 +93,11 @@ body {
 .leaflet-container .leaflet-control-attribution a {
   color: inherit;
   text-decoration: underline;
+}
+
+/* While someone enters their house, a tap on a marker close to it means the house as well. */
+.picking .leaflet-marker-icon.leaflet-interactive {
+  pointer-events: none;
 }
 
 /* Not on the marker itself, because Leaflet uses its transform for the position. */
@@ -110,21 +120,20 @@ body {
   }
 }
 
-/* Share button */
+/* Buttons on the map */
 
-.share-button {
+.share-button,
+.add-button {
   position: absolute;
-  right: calc(25px + env(safe-area-inset-right));
   bottom: calc(25px + env(safe-area-inset-bottom));
   z-index: 1000; /* Above the map controls. */
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 54px;
   height: 54px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 50%;
+  border-radius: 27px;
   color: #fff;
   background: rgba(95, 118, 97, 0.85); /* Hides white roads behind the icon. */
   -webkit-backdrop-filter: blur(12px);
@@ -134,13 +143,28 @@ body {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.share-button:hover {
+.share-button {
+  right: calc(25px + env(safe-area-inset-right));
+  width: 54px;
+}
+
+.add-button {
+  left: calc(25px + env(safe-area-inset-left));
+  max-width: calc(100% - 120px); /* Leaves room for the share button. */
+  padding: 0 20px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.share-button:hover,
+.add-button:hover {
   background: rgba(118, 138, 120, 0.9);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
-.share-button:active {
+.share-button:active,
+.add-button:active {
   transform: translateY(1px);
 }
 
@@ -161,4 +185,106 @@ body {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+/* Forms on the map and in the administration */
+
+:is(.card, .panel, .login) button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 20px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+:is(.card, .panel, .login) .button-primary {
+  border-color: #fff;
+  color: var(--color-primary-bg-outer);
+  background: #fff;
+}
+
+:is(.card, .panel, .login) button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:is(.card, .panel, .login) input {
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  font: inherit; /* At least 16px, otherwise iPhones zoom in. */
+  color: inherit;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:is(.card, .login) input:focus-visible {
+  outline: 2px solid #fff;
+}
+
+:is(.card, .panel, .login) input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hint {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.error {
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+/* Form for entering a house, and messages */
+
+.card,
+.notice {
+  position: absolute;
+  z-index: 1000; /* Above the map controls. */
+  left: 12px;
+  right: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: #36503a;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.card {
+  bottom: calc(25px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.card .buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.notice {
+  top: calc(76px + env(safe-area-inset-top));
+  font-size: 0.875rem;
 }

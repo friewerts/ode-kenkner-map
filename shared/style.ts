@@ -1,6 +1,6 @@
 // Look of the map, shared by the live map and the generated share image.
 
-import type { RoadKind } from '../../data';
+import type { RoadKind } from './map.ts';
 
 export const WHITE = '#fff';
 

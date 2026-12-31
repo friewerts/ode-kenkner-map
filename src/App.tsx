@@ -2,7 +2,7 @@ import logo from './assets/logo.svg';
 import Admin from './components/Admin/Admin';
 import MapComponent from './components/Map/Map';
 
-const isAdmin = window.location.hash === '#verwalten';
+const isAdmin = window.location.pathname === '/verwalten';
 
 const App: React.FC = () => (
   <>
@@ -12,8 +12,5 @@ const App: React.FC = () => (
     {isAdmin ? <Admin /> : <MapComponent />}
   </>
 );
-
-// The hash can also be typed in while the map is open.
-window.addEventListener('hashchange', () => window.location.reload());
 
 export default App;

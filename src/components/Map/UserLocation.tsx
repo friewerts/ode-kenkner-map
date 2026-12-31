@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { mapData, visiblePoints } from '../../data';
+import { VILLAGE, mapData } from '../../../shared/map';
 
 const PERMISSION_DENIED = 1;
 const WALKING_ZOOM = 16;
 
 const userIcon = L.divIcon({ className: 'user-location', iconSize: [10, 10] });
 
-const village = L.latLngBounds(visiblePoints);
+const village = L.latLngBounds(VILLAGE);
 
 /** Shows where the user is and moves the map there once, if they are in the village. */
 const UserLocation: React.FC = () => {
@@ -35,6 +35,7 @@ const UserLocation: React.FC = () => {
     dragstart: keepView,
     zoomstart: keepView,
     popupopen: keepView,
+    click: keepView,
   });
 
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { mapData } from '../../data';
-import { BUILDING_OPACITY, ROADS, ROAD_OPACITY, WHITE, roadStroke } from './style';
+import { mapData } from '../../../shared/map';
+import { BUILDING_OPACITY, ROADS, ROAD_OPACITY, WHITE, roadStroke } from '../../../shared/style';
 
 const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende';

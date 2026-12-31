@@ -1,32 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Marker, useMapEvents } from 'react-leaflet';
 import type { LatLng, Map } from 'leaflet';
-import type { Address } from '../../data';
-import { houseIcon } from '../Map/icon';
-import VillageMap from '../Map/VillageMap';
+import { toPosition } from '../../../shared/map';
+import type { Entry } from '../../../shared/map';
+import { removeEntry, saveEntry } from '../../api';
+import { PENDING_OPACITY, icon, selectedIcon } from '../Map/icon';
+import VillageMap, { HOUSE_ZOOM } from '../Map/VillageMap';
 import AddressRow from './AddressRow';
-import { applyChanges, commitMessage, compare } from './changes';
-import { errorMessage } from './errors';
-import { ACTIONS_URL, GitHubError, loadAddresses, saveAddresses } from './github';
-import { useDeployment } from './useDeployment';
-
-const DRAFT_KEY = 'kenkner-draft';
-
-const icon = houseIcon(28);
-const selectedIcon = houseIcon(42);
-
-interface Versions {
-  /** The list on GitHub. */
-  saved: Address[];
-  /** The same list with the changes that are not published yet. */
-  draft: Address[];
-}
-
-const readStoredVersions = (): Versions | null => JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-const position = ({ lat, lng }: LatLng) => ({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
 
 const TapHandler: React.FC<{ onTap: (latlng: LatLng) => void }> = ({ onTap }) => {
   useMapEvents({ click: ({ latlng }) => onTap(latlng) });
@@ -34,147 +16,91 @@ const TapHandler: React.FC<{ onTap: (latlng: LatLng) => void }> = ({ onTap }) =>
 };
 
 interface EditorProps {
-  token: string;
-  onLogOut: (reason?: string) => void;
+  entries: Entry[];
+  error: string;
+  onRequest: (request: () => Promise<Entry[]>) => void;
+  onSignOut: () => void;
 }
 
-const Editor: React.FC<EditorProps> = ({ token, onLogOut }) => {
-  const [versions, setVersions] = useState<Versions | null>(null);
-  const [selectedId, setSelectedId] = useState<string>();
+const Editor: React.FC<EditorProps> = ({ entries, error, onRequest, onSignOut }) => {
   const [map, setMap] = useState<Map | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [selectedId, setSelectedId] = useState<string>();
+  /** Tapped on the map. Gets saved as soon as it has a name, or disappears again. */
+  const [added, setAdded] = useState<Entry>();
+  const [removed, setRemoved] = useState<Entry>();
 
-  const saved = versions?.saved ?? [];
-  const draft = versions?.draft ?? [];
-  const changes = compare(saved, draft);
-  const changeCount = changes.added.length + changes.changed.length + changes.removed.length;
-  const deployment = useDeployment(versions?.saved);
+  const pending = entries.filter(({ isApproved }) => !isApproved);
+  const approved = entries
+    .filter(({ isApproved }) => isApproved)
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const isUnnamed = added?.id === selectedId && !entries.some(({ id }) => id === selectedId);
+  const all = added && isUnnamed ? [added, ...entries] : entries;
 
-  const handleError = (error: unknown) => {
-    const message = errorMessage(error);
-    if (error instanceof GitHubError && error.status === 401) onLogOut(message);
-    else setError(message);
-  };
+  // Goes through the waiting ones, unless something else was selected.
+  const selected = all.find(({ id }) => id === selectedId) ?? pending[0];
 
   useEffect(() => {
-    loadAddresses(token)
-      .then(({ addresses }) => {
-        const stored = readStoredVersions();
-        setVersions({
-          saved: addresses,
-          draft: stored ? applyChanges(compare(stored.saved, stored.draft), addresses) : addresses,
-        });
-      })
-      .catch(handleError);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once per token
-  }, [token]);
+    if (!map || !selected) return;
+    const { lat, lng, isApproved } = selected;
+    // Comes closer to check whether it is the right house.
+    if (!isApproved && map.getZoom() < HOUSE_ZOOM) map.setView([lat, lng], HOUSE_ZOOM);
+    else map.panInside([lat, lng], { paddingTopLeft: [28, 84], paddingBottomRight: [28, 28] });
+  }, [map, selected]);
 
-  // Phones discard pages in the background, for example while someone looks up a name in a chat.
-  useEffect(() => {
-    if (!versions) return;
-    if (changeCount) localStorage.setItem(DRAFT_KEY, JSON.stringify(versions));
-    else localStorage.removeItem(DRAFT_KEY);
-  }, [versions, changeCount]);
-
-  const edit = (update: (draft: Address[]) => Address[]) => {
-    if (isSaving) return;
-    setVersions((versions) => versions && { ...versions, draft: update(versions.draft) });
+  const change = (entry: Entry, values: Partial<Entry>) => {
+    onRequest(() => saveEntry(entry.id, entry === added ? { ...added, ...values } : values));
+    setRemoved(undefined);
+    if (values.isApproved) setSelectedId(undefined); // On to the next one.
   };
 
-  const change = (id: string, values: Partial<Address>) =>
-    edit((draft) => draft.map((address) => (address.id === id ? { ...address, ...values } : address)));
-
-  const select = (id: string) => {
-    setSelectedId(id);
-    // Drops the result of accidental taps: new addresses that never got a name.
-    edit((draft) =>
-      draft.filter((address) => address.id === id || address.name.trim() || saved.some((old) => old.id === address.id)),
-    );
-  };
+  const remove = (entry: Entry) =>
+    onRequest(async () => {
+      const list = await removeEntry(entry.id);
+      setRemoved(entry);
+      return list;
+    });
 
   const add = (latlng: LatLng) => {
     const id = crypto.randomUUID();
-    edit((draft) => [...draft, { id, name: '', ...position(latlng) }]);
-    select(id);
+    setAdded({ id, name: '', ...toPosition(latlng), isApproved: true });
+    setSelectedId(id);
   };
 
-  const publish = async () => {
-    setIsSaving(true);
-    setError('');
-    try {
-      const latest = await loadAddresses(token);
-      const changes = compare(
-        saved,
-        draft.map((address) => ({ ...address, name: address.name.trim() })),
-      );
-      const next = applyChanges(changes, latest.addresses);
-      await saveAddresses(token, next, latest.sha, commitMessage(changes));
-      setVersions({ saved: next, draft: next });
-      setSelectedId(undefined);
-    } catch (error) {
-      handleError(error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const discard = () => {
-    if (window.confirm('Alle Änderungen verwerfen, die noch nicht veröffentlicht sind?')) {
-      setVersions({ saved, draft: saved });
-      setError('');
-    }
-  };
-
-  const status = () => {
-    if (error) return error;
-    if (!versions) return 'Wird geladen …';
-    if (isSaving) return 'Wird gespeichert …';
-    if (changeCount) return count(changeCount, 'Änderung', 'Änderungen');
-    if (deployment === 'pending') return 'Gespeichert. In etwa einer Minute ist es auf der Karte …';
-    if (deployment === 'late') {
-      return (
-        <>
-          Gespeichert, aber noch nicht auf der Karte. <a href={ACTIONS_URL}>Auf GitHub nachsehen</a>
-        </>
-      );
-    }
-    return deployment === 'live' && 'Alles ist live.';
-  };
-
-  // Sorted by the saved name, so that rows stay in place while typing.
-  const rows = [
-    ...[...changes.added].reverse(),
-    ...[...saved]
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-      .map((old) => draft.find(({ id }) => id === old.id) ?? old),
-  ];
-
-  const rowState = (address: Address) => {
-    if (changes.added.includes(address)) return 'neu';
-    if (changes.changed.includes(address)) return 'geändert';
-    if (changes.removed.includes(address)) return 'gelöscht';
-  };
+  const renderRow = (entry: Entry) => (
+    <AddressRow
+      key={entry.id}
+      entry={entry}
+      isSelected={entry === selected}
+      onSelect={() => setSelectedId(entry.id)}
+      onChange={(values) => change(entry, values)}
+      onRemove={() => remove(entry)}
+    />
+  );
 
   return (
     <main className="admin">
       <div className="map">
         {/* A double tap would add an address with each of its taps. */}
-        <VillageMap ref={setMap} bottomPadding={28} doubleClickZoom={false}>
-          {versions && <TapHandler onTap={add} />}
-          {draft.map(({ id, name, lat, lng }) => {
-            const isSelected = id === selectedId;
+        <VillageMap ref={setMap} addresses={entries} bottomPadding={28} doubleClickZoom={false}>
+          <TapHandler onTap={add} />
+          {all.map((entry) => {
+            const isSelected = entry === selected;
             return (
               <Marker
-                key={id}
-                position={[lat, lng]}
+                key={`${entry.id} ${entry.name}`} // Leaflet does not update the alternative text.
+                position={[entry.lat, entry.lng]}
                 icon={isSelected ? selectedIcon : icon}
+                opacity={entry.isApproved || isSelected ? 1 : PENDING_OPACITY}
                 zIndexOffset={isSelected ? 1000 : 0}
-                draggable={isSelected && !isSaving}
-                alt={name}
+                draggable={isSelected}
+                alt={entry.name}
                 eventHandlers={{
-                  click: () => select(id),
-                  dragend: ({ target }) => change(id, position(target.getLatLng())),
+                  click: () => setSelectedId(entry.id),
+                  dragend: ({ target }) => {
+                    const position = toPosition(target.getLatLng());
+                    if (entry === added) setAdded({ ...added, ...position });
+                    else change(entry, position);
+                  },
                 }}
               />
             );
@@ -182,60 +108,42 @@ const Editor: React.FC<EditorProps> = ({ token, onLogOut }) => {
         </VillageMap>
       </div>
 
-      <form
-        className="panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          publish();
-        }}
-      >
+      <div className="panel">
         <header>
-          <h1>{count(draft.length, 'Adresse', 'Adressen')}</h1>
+          <h1>{count(approved.length, 'Haus', 'Häuser')}</h1>
           <a href="/">Zur Karte</a>
-          <button type="button" onClick={() => onLogOut()}>
+          <button type="button" onClick={onSignOut}>
             Abmelden
           </button>
         </header>
-        <fieldset disabled={isSaving}>
-          <p className="hint">
-            {draft.some(({ id }) => id === selectedId)
-              ? 'Der große Marker lässt sich auf der Karte verschieben.'
-              : 'Zoome auf der Karte heran und tippe auf ein Haus, um es hinzuzufügen.'}
-          </p>
-          <ul>
-            {rows.map((address) => (
-              <AddressRow
-                key={address.id}
-                name={address.name}
-                state={rowState(address)}
-                isSelected={address.id === selectedId}
-                onSelect={() => {
-                  select(address.id);
-                  map?.panInside([address.lat, address.lng], { paddingTopLeft: [28, 84], paddingBottomRight: [28, 28] });
-                }}
-                onRename={(name) => change(address.id, { name })}
-                onRemove={() => edit((draft) => draft.filter(({ id }) => id !== address.id))}
-                onRestore={() => edit((draft) => [...draft, address])}
-              />
-            ))}
-          </ul>
-        </fieldset>
-        <footer>
-          <p role="status" className={error ? 'error' : undefined}>
-            {status()}
-          </p>
-          {changeCount > 0 && (
+        <div className="list">
+          {added && isUnnamed && <ul>{renderRow(added)}</ul>}
+          {pending.length > 0 && (
             <>
-              <button type="button" onClick={discard} disabled={isSaving}>
-                Verwerfen
-              </button>
-              <button type="submit" className="button-primary" disabled={isSaving}>
-                Veröffentlichen
-              </button>
+              <h2>{count(pending.length, 'Haus wartet', 'Häuser warten')} auf Freigabe</h2>
+              <ul>{pending.map(renderRow)}</ul>
+              <h2>Auf der Karte</h2>
             </>
           )}
+          <ul>{approved.map(renderRow)}</ul>
+        </div>
+        <footer>
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : removed ? (
+            <>
+              <p role="status">„{removed.name}“ gelöscht.</p>
+              <button type="button" onClick={() => change(removed, removed)}>
+                Rückgängig
+              </button>
+            </>
+          ) : (
+            <p className="hint">Tippe auf ein Haus, um es einzutragen. Den großen Marker kannst du verschieben.</p>
+          )}
         </footer>
-      </form>
+      </div>
     </main>
   );
 };

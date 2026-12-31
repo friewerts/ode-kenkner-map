@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import shareImageUrl from 'virtual:share-image';
 
 const FILE_NAME = 'oldsumer-kenkner-karte.png';
 
 let shareImage: Promise<File> | undefined;
 
 function loadShareImage() {
-  shareImage ??= fetch(shareImageUrl)
+  shareImage ??= fetch('/karte.png')
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.blob();

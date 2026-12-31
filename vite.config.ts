@@ -1,14 +1,19 @@
-import { defineConfig, type Plugin } from 'vite'
+import { getRequestListener } from '@hono/node-server'
 import react from '@vitejs/plugin-react'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { shareImage } from './scripts/share-image'
-import { addresses } from './src/data'
+import { createApi } from './server/api.ts'
+import { openStore } from './server/store.ts'
 
-// Tells the address editor which addresses are live, see src/components/Admin.
-const publishedAddresses: Plugin = {
-  name: 'published-addresses',
-  generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'addresses.json', source: JSON.stringify(addresses) })
+/** Runs the API inside the dev server. In production, server/main.ts does. */
+const api: Plugin = {
+  name: 'api',
+  configureServer({ middlewares }) {
+    const listener = getRequestListener(createApi(openStore()).fetch)
+    middlewares.use((request, response, next) => {
+      if (/^\/(api\/|karte\.png)/.test(request.url ?? '')) listener(request, response)
+      else next()
+    })
   },
 }
 
@@ -18,8 +23,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 600 },
   plugins: [
     react(),
-    shareImage(),
-    publishedAddresses,
+    api,
     VitePWA({
       registerType: 'autoUpdate',
       includeManifestIcons: false,
@@ -40,6 +44,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['index.html', 'assets/*'],
         importScripts: ['reload-on-update.js'],
+        navigateFallbackDenylist: [/^\/api\//, /^\/karte\.png/],
+        // Makes sharing work offline. The addresses are kept by src/useEntries.ts.
+        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname === '/karte.png', handler: 'NetworkFirst' }],
       },
     }),
   ],

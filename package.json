@@ -3,23 +3,26 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "start": "node server/main.ts",
+    "password": "node server/cli.ts password",
     "lint": "eslint .",
-    "preview": "vite preview",
+    "test": "node --test server/*.test.ts",
     "update-map": "node scripts/update-map-data.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^6.0.2",
-    "leaflet": "^1.9.4",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-leaflet": "^5.0.0"
+    "@hono/node-server": "^2.2.0",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "hono": "^4.13.28"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
-    "@resvg/resvg-wasm": "^2.6.2",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
@@ -29,6 +32,10 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "leaflet": "^1.9.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-leaflet": "^5.0.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4",

@@ -1,5 +1,5 @@
 // Downloads the roads and buildings around Oldsum from OpenStreetMap and stores
-// them in src/data/oldsum-map.json. The app draws its map from that file, so it
+// them in shared/oldsum-map.json. The app draws its map from that file, so it
 // needs neither a tile server nor an API key.
 //
 // Run `npm run update-map` when something changed in OpenStreetMap.
@@ -94,7 +94,7 @@ if (!buildings.length || roads.some(({ lines }) => !lines.length)) {
 }
 
 await writeFile(
-  new URL('../src/data/oldsum-map.json', import.meta.url),
+  new URL('../shared/oldsum-map.json', import.meta.url),
   `{
 "source": "© OpenStreetMap contributors, ODbL 1.0, ${osm3s.timestamp_osm_base}",
 "bounds": [[${BOUNDS.south}, ${BOUNDS.west}], [${BOUNDS.north}, ${BOUNDS.east}]],

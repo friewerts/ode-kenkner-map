@@ -25,12 +25,6 @@
   background: #36503a;
 }
 
-.panel h1,
-.login h1 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
 .panel header,
 .panel footer {
   display: flex;
@@ -40,14 +34,26 @@
   padding: 12px 16px;
 }
 
-.panel header h1,
+.panel h1,
 .panel footer p {
   flex: 1;
   margin: 0;
 }
 
-.panel header {
+.panel h1,
+.login h1 {
+  font-size: 1.125rem;
+}
+
+.panel h2 {
+  margin: 12px 0 8px;
   font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.panel a {
+  font-size: 0.875rem;
+  color: inherit;
 }
 
 .panel footer {
@@ -56,20 +62,17 @@
   font-size: 0.875rem;
 }
 
-.panel fieldset {
+.panel .list {
   flex: 1;
-  min-width: 0;
   min-height: 0;
-  margin: 0;
-  padding: 0 16px;
-  border: 0;
+  padding: 0 16px 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .panel ul {
   margin: 0;
-  padding: 0 0 12px;
+  padding: 0;
   list-style: none;
 }
 
@@ -77,19 +80,15 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  min-height: 44px;
-  padding: 0 4px 0 12px;
+  min-height: 48px;
+  padding-right: 4px;
   border-radius: 8px;
-}
-
-.panel li + li {
-  margin-top: 4px;
-}
-
-.panel li,
-.login b,
-.login form input {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.panel li + li,
+.panel ul + ul {
+  margin-top: 4px;
 }
 
 .panel li.selected {
@@ -97,84 +96,24 @@
   outline-offset: -2px;
 }
 
-.panel li s,
-.panel li input {
+.panel li input,
+.panel li .button-name {
   flex: 1;
   min-width: 0;
-}
-
-.panel li s,
-.panel small,
-.hint {
-  opacity: 0.75;
-}
-
-.panel input,
-.login input {
-  height: 44px;
-  padding: 0;
+  min-height: 48px;
+  padding: 0 0 0 12px;
   border: 0;
-  outline: 0;
-  font: inherit; /* At least 16px, otherwise iPhones zoom in. */
-  color: inherit;
+  border-radius: 0;
+  font-size: 1rem;
+  text-align: left;
   background: none;
 }
 
-.panel input::placeholder,
-.login input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.hint {
-  margin: 0 0 12px;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
-.panel .error,
-.login .error {
-  padding: 8px 12px;
-  border: 1px solid #fff;
-  border-radius: 8px;
-}
-
-.panel a,
-.login a {
-  color: inherit;
-}
-
-.panel button,
-.login button {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 18px;
-  font: inherit;
-  font-size: 0.8125rem;
-  color: inherit;
-  background: none;
-  cursor: pointer;
-}
-
-.panel button.button-primary,
-.login button.button-primary {
-  border-color: #fff;
-  color: var(--color-primary-bg-outer);
-  background: #fff;
-}
-
-.panel button:disabled,
-.login button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.panel button.button-remove {
+.panel .button-remove {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 40px;
-  height: 40px;
   padding: 0;
   border: 0;
 }
@@ -186,29 +125,9 @@
 }
 
 .login {
-  box-sizing: border-box;
   max-width: 520px;
-  height: 100vh;
-  height: 100svh;
   margin: 0 auto;
   padding: 104px 20px 20px;
-  overflow-y: auto;
-  line-height: 1.5;
-}
-
-.login ol {
-  padding-left: 20px;
-}
-
-.login li + li {
-  margin-top: 8px;
-}
-
-/* Labels on GitHub's page. The font has no bolder weight. */
-.login b {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font: inherit;
 }
 
 .login form {
@@ -219,21 +138,4 @@
 
 .login input {
   flex: 1;
-  min-width: 0;
-  padding: 0 12px;
-  border-radius: 8px;
-}
-
-.login input:focus-visible {
-  outline: 2px solid #fff;
-}
-
-.login button {
-  min-height: 44px;
-  border-radius: 22px;
-  font-size: 1rem;
-}
-
-.login .hint {
-  margin-top: 24px;
 }
