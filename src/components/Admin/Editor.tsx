@@ -39,13 +39,14 @@ const Editor: React.FC<EditorProps> = ({ entries, error, onRequest, onSignOut })
   // Goes through the waiting ones, unless something else was selected.
   const selected = all.find(({ id }) => id === selectedId) ?? pending[0];
 
+  const { id: shownId, lat, lng, isApproved } = selected ?? {};
+
   useEffect(() => {
-    if (!map || !selected) return;
-    const { lat, lng, isApproved } = selected;
+    if (!map || !shownId || !lat || !lng) return;
     // Comes closer to check whether it is the right house.
     if (!isApproved && map.getZoom() < HOUSE_ZOOM) map.setView([lat, lng], HOUSE_ZOOM);
     else map.panInside([lat, lng], { paddingTopLeft: [28, 84], paddingBottomRight: [28, 28] });
-  }, [map, selected]);
+  }, [map, shownId, lat, lng, isApproved]);
 
   const change = (entry: Entry, values: Partial<Entry>) => {
     onRequest(() => saveEntry(entry.id, entry === added ? { ...added, ...values } : values));

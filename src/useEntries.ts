@@ -46,8 +46,10 @@ export function useEntries() {
   /** Adds an address that others can see after its approval. */
   const submit = async (address: Address) => {
     await submitAddress(address);
-    write(OWN_KEY, [...new Set([...read<string>(OWN_KEY), address.id])]);
-    setEntries((entries) => [...entries, { ...address, isApproved: false }]);
+    const list = [...read<Entry>(LIST_KEY), { ...address, isApproved: false }];
+    write(OWN_KEY, [...read<string>(OWN_KEY), address.id]);
+    write(LIST_KEY, list);
+    setEntries(list);
   };
 
   return { entries, isMissing, submit };

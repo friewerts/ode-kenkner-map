@@ -6,16 +6,66 @@ Wege und Häuser kommen aus OpenStreetMap und liegen fest in der App. Es gibt al
 keinen Kartendienst, keinen API-Key und keine Anfragen an Dritte. Nach dem ersten
 Besuch funktioniert die Karte auch offline.
 
-## Adressen ändern
+## Häuser eintragen und freigeben
 
-`src/data/addresses.json` bearbeiten und nach `main` pushen, das geht auch direkt auf
-GitHub. Die Koordinaten bekommt man zum Beispiel per Rechtsklick in Google Maps, erst
-`lat`, dann `lng`.
+Auf der Karte „Bei uns kann man kenknern“ antippen, dann das eigene Haus, und den Namen
+eintragen. Bis zur Freigabe ist der Eintrag nur auf dem eigenen Gerät zu sehen, mit dem
+Hinweis „wartet auf Freigabe“.
 
-Das Bild für „Karte teilen“ und die Link-Vorschau entsteht bei jedem Build automatisch
-aus diesen Adressen.
+Freigegeben wird unter <https://kenknen.oldsum.de/verwalten>. Dort lassen sich Häuser auch
+umbenennen, verschieben, löschen und selbst eintragen. Alles gilt sofort. Das Bild für
+„Karte teilen“ und die Link-Vorschau ändert sich automatisch mit.
 
-## Kartendaten aktualisieren
+Ein neues Passwort für die Verwaltung erzeugt dieser Befehl im laufenden Container. Das
+bisherige gilt danach nicht mehr:
+
+```sh
+node server/cli.ts password
+```
+
+Wenn ein Haus auf Freigabe wartet, kommt eine Nachricht über [ntfy](https://ntfy.sh),
+aber ohne Namen.
+
+## Betrieb
+
+Ein kleiner Node-Server liefert die Karte aus und speichert die Häuser in einer
+SQLite-Datenbank. Jeder Push auf `main` wird geprüft und landet als Image
+`ode-kenkner-map:latest` in der Registry, der Server aktualisiert sich dann selbst.
+
+Dafür braucht das Repository drei Secrets: `NEXUS_REGISTRY` (nur der Hostname),
+`NEXUS_USERNAME` und `NEXUS_PASSWORD`.
+
+Das Image erwartet ein Volume unter `/data`, dort liegt die Datenbank. Eine neue
+Datenbank beginnt mit den Häusern aus `server/addresses.json`. Einstellungen:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `NTFY_URL` | Adresse des ntfy-Themas, zum Beispiel `https://ntfy.sh/ein-geheimer-name`. Ohne sie gibt es keine Nachrichten. |
+| `PROXIES` | Anzahl der Reverse-Proxys vor dem Server, damit er die Einträge pro Gerät begrenzen kann. Standard: `0` |
+| `PORT` | Standard: `3000` |
+
+## Entwicklung
+
+Nötig ist Node.js ab Version 24.
+
+```sh
+npm install
+npm run password   # Passwort für die lokale Verwaltung
+npm run dev        # lokaler Server, die Datenbank liegt in data/
+npm run lint
+npm test
+npm run build      # Produktions-Build nach dist/
+npm start          # Server mit dem Produktions-Build
+```
+
+| Was | Wo |
+| --- | --- |
+| Server, Datenbank, Teilen-Bild | `server/` |
+| Kartendaten, Straßenbreiten, Deckkraft von Straßen und Häusern | `shared/` |
+| Karte und Verwaltung | `src/` |
+| App-Icon | Original in `design/`, verkleinerte Fassungen in `public/` |
+
+### Kartendaten aktualisieren
 
 Nur nötig, wenn sich in OpenStreetMap etwas geändert hat, etwa durch neue Häuser:
 
@@ -23,26 +73,8 @@ Nur nötig, wenn sich in OpenStreetMap etwas geändert hat, etwa durch neue Häu
 npm run update-map
 ```
 
-Das Skript überschreibt `src/data/oldsum-map.json`. Den Ausschnitt legt `BOUNDS` in
+Das Skript überschreibt `shared/oldsum-map.json`. Den Ausschnitt legt `BOUNDS` in
 `scripts/update-map-data.mjs` fest.
-
-## Entwicklung
-
-```sh
-npm install
-npm run dev      # lokaler Server
-npm run lint
-npm run build    # Produktions-Build nach dist/
-```
-
-| Was | Wo |
-| --- | --- |
-| Straßenbreiten, Deckkraft von Straßen und Häusern | `src/components/Map/style.ts` |
-| Hintergrund, Popups, Buttons | `src/index.css` |
-| Teilen-Bild | `scripts/share-image.ts` |
-| App-Icon | Original in `design/`, verkleinerte Fassungen in `public/` |
-
-Jeder Push auf `main` wird über GitHub Actions auf GitHub Pages veröffentlicht.
 
 ## Lizenz der Kartendaten
 

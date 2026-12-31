@@ -1,21 +1,25 @@
-name: Deploy to GitHub Pages
+name: Deploy
 
+# Checks every push. From main, the image then goes to the registry, where the
+# server looks for new versions by itself.
 on:
   push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # When changes follow each other quickly, only the last one gets deployed.
 concurrency:
-  group: deploy
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IMAGE: ode-kenkner-map
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -26,13 +30,48 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install and Build
+      - name: Lint and test
         run: |
           npm ci
-          npm run build
+          npm run lint
+          npm test
 
-      - name: Deploy
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: dist
-          branch: gh-pages
+      - name: Build the image
+        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag "$IMAGE" .
+
+      - name: Start the image and check it
+        shell: bash
+        run: |
+          docker run --detach --name check --publish 3000:3000 "$IMAGE"
+          trap 'docker logs check' EXIT
+          for attempt in $(seq 30); do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' check)" = healthy ] && break
+            sleep 2
+          done
+          curl --fail --silent --show-error http://localhost:3000/ | grep 'karte.png?v='
+          curl --fail --silent --show-error --output /dev/null http://localhost:3000/karte.png
+          docker exec check node server/cli.ts password > /dev/null
+
+      - name: Push the image
+        if: github.ref == 'refs/heads/main'
+        env:
+          REGISTRY: ${{ secrets.NEXUS_REGISTRY }}
+          USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          if [ -z "$REGISTRY" ] || [ -z "$USERNAME" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::The secrets NEXUS_REGISTRY, NEXUS_USERNAME and NEXUS_PASSWORD are needed."
+            exit 1
+          fi
+          docker tag "$IMAGE" "$REGISTRY/$IMAGE:$GITHUB_SHA"
+          docker tag "$IMAGE" "$REGISTRY/$IMAGE:latest"
+
+          # The registry drops connections now and then, the next attempt usually works.
+          for attempt in 1 2 3; do
+            if echo "$PASSWORD" | docker login "$REGISTRY" --username "$USERNAME" --password-stdin \
+              && docker push --all-tags "$REGISTRY/$IMAGE"; then
+              exit 0
+            fi
+            [ "$attempt" = 3 ] || sleep $((attempt * 90))
+          done
+          exit 1
