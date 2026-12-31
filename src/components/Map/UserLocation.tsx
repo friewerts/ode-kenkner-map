@@ -6,7 +6,7 @@ import { mapData } from '../../data';
 const PERMISSION_DENIED = 1;
 const WALKING_ZOOM = 16;
 
-const userIcon = L.divIcon({ className: 'user-location', iconSize: [12, 12] });
+const userIcon = L.divIcon({ className: 'user-location', iconSize: [8, 8] });
 
 interface UserLocationProps {
   village: L.LatLngBounds;

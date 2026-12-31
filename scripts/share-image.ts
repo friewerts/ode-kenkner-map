@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import type { Plugin } from 'vite';
-import { BUILDING_OPACITY, MAP_OPACITY, ROADS, WHITE, roadStroke } from '../src/components/Map/style';
+import { BUILDING_OPACITY, ROADS, ROAD_OPACITY, WHITE, roadStroke } from '../src/components/Map/style';
 import { addresses, mapData, visiblePoints } from '../src/data';
 
 const SITE = 'https://kenknen.oldsum.de';
@@ -73,7 +73,7 @@ function drawSvg() {
         <image id="marker" x="${-MARKER_SIZE / 2}" y="${-MARKER_SIZE / 2}" width="${MARKER_SIZE}" height="${MARKER_SIZE}" href="data:image/svg+xml;base64,${marker}"/>
       </defs>
       <rect width="100%" height="100%" fill="${GREEN}"/>
-      <g opacity="${MAP_OPACITY}">
+      <g opacity="${ROAD_OPACITY}">
         <path d="${path(mapData.buildings)}" fill="${WHITE}" fill-opacity="${BUILDING_OPACITY}"/>
         <g fill="none" stroke="${WHITE}" stroke-linecap="round" stroke-linejoin="round">${roads.join('')}</g>
       </g>
