@@ -1,73 +1,50 @@
-# React + TypeScript + Vite
+# Oldsumer Kenkner Karte
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interaktive Karte fürs *ütj to kenknen* in Oldsum auf Föhr: <https://kenknen.oldsum.de>
 
-Currently, two official plugins are available:
+Wege und Häuser kommen aus OpenStreetMap und liegen fest in der App. Es gibt also
+keinen Kartendienst, keinen API-Key und keine Anfragen an Dritte. Nach dem ersten
+Besuch funktioniert die Karte auch offline.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Adressen ändern
 
-## React Compiler
+`src/data/addresses.json` bearbeiten und nach `main` pushen, das geht auch direkt auf
+GitHub. Die Koordinaten bekommt man zum Beispiel per Rechtsklick in Google Maps, erst
+`lat`, dann `lng`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Das Bild für „Karte teilen“ und die Link-Vorschau entsteht bei jedem Build automatisch
+aus diesen Adressen.
 
-## Expanding the ESLint configuration
+## Kartendaten aktualisieren
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Nur nötig, wenn sich in OpenStreetMap etwas geändert hat, etwa durch neue Häuser:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm run update-map
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Das Skript überschreibt `src/data/oldsum-map.json`. Den Ausschnitt legt `BOUNDS` in
+`scripts/update-map-data.mjs` fest.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Entwicklung
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+npm run dev      # lokaler Server
+npm run lint
+npm run build    # Produktions-Build nach dist/
 ```
+
+| Was | Wo |
+| --- | --- |
+| Straßenbreiten, Deckkraft der Häuser | `src/components/Map/style.ts` |
+| Hintergrund, Popups, Buttons | `src/index.css` |
+| Teilen-Bild | `scripts/share-image.ts` |
+| App-Icon | Original in `design/`, verkleinerte Fassungen in `public/` |
+
+Jeder Push auf `main` wird über GitHub Actions auf GitHub Pages veröffentlicht.
+
+## Lizenz der Kartendaten
+
+© OpenStreetMap-Mitwirkende, [ODbL](https://www.openstreetmap.org/copyright). Der Hinweis
+auf der Karte und im Teilen-Bild muss sichtbar bleiben.

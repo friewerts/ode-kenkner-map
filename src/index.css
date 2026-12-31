@@ -1,101 +1,134 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+/* First, so that the rules below can override it. */
+@import 'leaflet/dist/leaflet.css';
+
+@font-face {
+  font-family: 'Montserrat';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/montserrat/files/montserrat-latin-600-normal.woff2') format('woff2');
+}
 
 :root {
   --color-primary-bg-inner: #49654C;
   --color-primary-bg-outer: #425B44;
-  --color-text: #ffffff;
+  --color-location: #2f8cff;
   --font-main: 'Montserrat', sans-serif;
-}
-
-html {
-  height: -webkit-fill-available;
-  background: var(--color-primary-bg-outer);
-}
-
-body {
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-main);
-  background: var(--color-primary-bg-outer); /* Fallback color */
-  background: radial-gradient(circle, var(--color-primary-bg-inner) 0%, var(--color-primary-bg-outer) 100%);
-  color: var(--color-text);
-  min-height: 100vh;
-  min-height: 100svh; /* Modern mobile viewport height */
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow: hidden; /* Prevent bounce if desired on map app */
 }
 
 * {
   box-sizing: border-box;
 }
 
-a {
+html {
+  background: var(--color-primary-bg-outer);
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font: 600 1rem var(--font-main);
+  color: #fff;
+  background: radial-gradient(circle, var(--color-primary-bg-inner) 0%, var(--color-primary-bg-outer) 100%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Header */
+
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding: 20px 20px 32px;
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-left: calc(20px + env(safe-area-inset-left));
+  /* Strong enough to keep roads from running through the logo. */
+  background: linear-gradient(to bottom, rgba(66, 91, 68, 0.95) 55%, rgba(66, 91, 68, 0));
+  pointer-events: none;
+}
+
+.header img {
+  display: block;
+  height: 28px;
+}
+
+/* Map */
+
+.map {
+  position: relative;
+  isolation: isolate; /* Keeps Leaflet's z-indexes below the header. */
+  height: 100vh;
+  height: 100svh;
+}
+
+.leaflet-container {
+  height: 100%;
+  font: inherit;
+  background: none;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  color: var(--color-primary-bg-outer);
+}
+
+.leaflet-popup-content {
+  font-size: 1rem;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  margin: 0;
+  padding: 2px 8px;
+  padding-left: calc(8px + env(safe-area-inset-left));
+  border-top-right-radius: 6px;
+  font-size: 0.625rem;
+  color: #fff;
+  background: rgba(66, 91, 68, 0.8);
+}
+
+.leaflet-container .leaflet-control-attribution a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+.user-location {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-location);
+  animation: pulse 2s infinite ease-out;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+@keyframes pulse {
+  from { box-shadow: 0 0 0 0 rgba(47, 140, 255, 0.7); }
+  to { box-shadow: 0 0 0 16px rgba(47, 140, 255, 0); }
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
+/* Share button */
 
 .share-button {
   position: absolute;
-  bottom: 25px;
-  right: 25px;
-  z-index: 1000;
-  width: 54px;
-  height: 54px;
-  border-radius: 27px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: white;
+  right: calc(25px + env(safe-area-inset-right));
+  bottom: calc(25px + env(safe-area-inset-bottom));
+  z-index: 1000; /* Above the map controls. */
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(95, 118, 97, 0.85); /* Hides white roads behind the icon. */
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 0;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 .share-button:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(118, 138, 120, 0.9);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
@@ -110,38 +143,15 @@ button:focus-visible {
   fill: currentColor;
 }
 
- .user-location-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.user-location-dot {
-  width: 12px;
-  height: 12px;
-  background-color: #fff;
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-top-color: transparent;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.4);
-  animation: pulse 2s infinite ease-in-out;
-}
-
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.4);
-  }
-  50% {
-    transform: scale(1.3);
-    box-shadow: 0 0 20px rgba(255, 255, 255, 1), 0 0 40px rgba(255, 255, 255, 0.6);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.4);
-  }
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
