@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      REGISTRY: docker.nexus.rwdhub.de
       IMAGE: ode-kenkner-map
     steps:
       - name: Checkout
@@ -55,12 +56,11 @@ jobs:
       - name: Push the image
         if: github.ref == 'refs/heads/main'
         env:
-          REGISTRY: ${{ secrets.NEXUS_REGISTRY }}
-          USERNAME: ${{ secrets.NEXUS_USERNAME }}
-          PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
-          if [ -z "$REGISTRY" ] || [ -z "$USERNAME" ] || [ -z "$PASSWORD" ]; then
-            echo "::error::The secrets NEXUS_REGISTRY, NEXUS_USERNAME and NEXUS_PASSWORD are needed."
+          if [ -z "$NEXUS_USERNAME" ] || [ -z "$NEXUS_PASSWORD" ]; then
+            echo "::error::The secrets NEXUS_USERNAME and NEXUS_PASSWORD are missing."
             exit 1
           fi
           docker tag "$IMAGE" "$REGISTRY/$IMAGE:$GITHUB_SHA"
@@ -68,7 +68,7 @@ jobs:
 
           # The registry drops connections now and then, the next attempt usually works.
           for attempt in 1 2 3; do
-            if echo "$PASSWORD" | docker login "$REGISTRY" --username "$USERNAME" --password-stdin \
+            if echo "$NEXUS_PASSWORD" | docker login "$REGISTRY" --username "$NEXUS_USERNAME" --password-stdin \
               && docker push --all-tags "$REGISTRY/$IMAGE"; then
               exit 0
             fi

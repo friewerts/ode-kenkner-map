@@ -32,8 +32,7 @@ Ein kleiner Node-Server liefert die Karte aus und speichert die Häuser in einer
 SQLite-Datenbank. Jeder Push auf `main` wird geprüft und landet als Image
 `ode-kenkner-map:latest` in der Registry, der Server aktualisiert sich dann selbst.
 
-Dafür braucht das Repository drei Secrets: `NEXUS_REGISTRY` (nur der Hostname),
-`NEXUS_USERNAME` und `NEXUS_PASSWORD`.
+Dafür braucht das Repository die Secrets `NEXUS_USERNAME` und `NEXUS_PASSWORD`.
 
 Das Image erwartet ein Volume unter `/data`, dort liegt die Datenbank. Eine neue
 Datenbank beginnt mit den Häusern aus `server/addresses.json`. Einstellungen:
